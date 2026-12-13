@@ -39,6 +39,7 @@ public class PEModel {
     private int[] partTranslationZ;
     private int[] matrixCommands;
     private int[] normalIndex;
+    private int[] boundsPoint;
 
     public static int[] normals;
 
@@ -53,6 +54,7 @@ public class PEModel {
         partVertexStart = new int[partCount];
         partVertexCount = new int[partCount];
         partVisible = new int[partCount];
+        boundsPoint = new int[partCount * 3];
         vertices = new int[vertexCount * 3];
         colors = new int[vertexCount];
         primKind = new int[primCount];
@@ -345,6 +347,10 @@ public class PEModel {
 
     public void setPartTranslationZ(int[] partTranslationZ) {
         this.partTranslationZ = partTranslationZ;
+    }
+
+    public int[] getBoundsPoint() {
+        return boundsPoint;
     }
 
     public int getPartCount() {

@@ -1,6 +1,5 @@
 package com.duckcraftian.upf.pe.script;
 
-import com.duckcraftian.upf.pe.AyaStats;
 import com.duckcraftian.upf.pe.disc.RoomParser;
 import com.duckcraftian.upf.pe.effects.ProcessManager;
 import com.duckcraftian.upf.pe.gfx.*;
@@ -233,7 +232,7 @@ public class ScriptVM {
 
     private static List<int[]> queue = new ArrayList<>();
     private static List<ScriptVM> actors = new ArrayList<>();
-    public static int debugTick = 0;
+    public static int frameCounter = 0;
 
     // TODO REMOVE THIS ONCE RNJESUS COMES TO TAKE HIS THRONE!
     public static final Random rnJesus = new Random();
@@ -357,7 +356,7 @@ public class ScriptVM {
     }
 
     public static void runAll() {
-        debugTick++;
+        frameCounter++;
         deliverMessages();
 
         padTrigger = pad & ~padOld;
@@ -1595,7 +1594,7 @@ public class ScriptVM {
             int old = menuUnlockMask;
             menuUnlockMask = get(0) & 0x1FF;
             if (menuUnlockMask == 0) menuUnlockMask = 0x1FF;
-            Logger.debug("Unlock | peAcc: " + AYA_STATS.peAcc + ", maxAtk: " + AYA_STATS.maxAtk + ", peTicks: " + AYA_STATS.peTicks + ", atbTicks: " + AYA_STATS.atbTicks + ", debugTick: " + debugTick);
+            Logger.debug("Unlock | peAcc: " + AYA_STATS.peAcc + ", maxAtk: " + AYA_STATS.maxAtk + ", peTicks: " + AYA_STATS.peTicks + ", atbTicks: " + AYA_STATS.atbTicks + ", frameCounter: " + frameCounter);
             Logger.debug("Menu Unlock Mask | Old: " + old + ", New: " + menuUnlockMask);
             return true;
         };
@@ -2571,14 +2570,14 @@ public class ScriptVM {
             if (battleEscapeFlag != 0 && AYA_STATS.atbGauge >= 9000) {
                 AYA_STATS.atbGauge = 9000;
                 if (!readySeeded) {
-                    PSX.srand(debugTick);
+                    PSX.srand(frameCounter);
                     int handle = PEAUDIO.playCommonSfx(0x454, 0, 0x80, 0x7F);
                     Logger.debug("ATB Ready Sound Handle: " + handle);
                     Logger.debug("ATB Ready | Ticks: " + AYA_STATS.atbTicks + ", Recharge Rate: " + AYA_STATS.atbRechargeRate);
                     readySeeded = true;
                 }
 
-                if ((AYA_STATS.stateFlags & 0x2000) == 0 && enemyCount != 0) PEHud.setATBFlash(debugTick & 3);
+                if ((AYA_STATS.stateFlags & 0x2000) == 0 && enemyCount != 0) PEHud.setATBFlash(frameCounter & 3);
 
                 if ((AYA_STATS.stateFlags & 0x2000) == 0 && enemyCount != 0 && (padTrigger & 0x200) != 0) {
                     beginTurn();
@@ -2827,6 +2826,29 @@ public class ScriptVM {
         }
     }
 
+    public static int getActionsLeft() {
+        return actionsLeft;
+    }
+
+    public static int getTargetNumber() {
+        return targetActor[targetIndex].combatantId;
+    }
+
+    public static int getShownAmmo() {
+        int ammo = AYA_STATS.actionAttackWord & 0x3FF;
+        for (int i = 0; i < queueCount; i++) {
+            if (queueCommand[i] == 1) ammo -= 1;
+            else if (queueCommand[i] == 2) {
+                int mode = AYA_STATS.actionTurnWord & 0xC0;
+                if (mode == 0xC0) ammo -= (AYA_STATS.actionTurnWord & 15);
+                else if (mode == 0x40) ammo -= 1;
+            }
+        }
+
+        if (ammo < 0) ammo = 0;
+        return ammo;
+    }
+
     private static void closeBattle() {
         queueCursor = 0;
         queueCount = 0;
@@ -3063,6 +3085,11 @@ public class ScriptVM {
         PEAUDIO.playSfxAt(0x457, player.posX >> 16, player.posY >> 16, player.posZ >> 16);
     }
 
+    public static boolean isCurrentTarget(ScriptVM actor) {
+        if (battleModeState != 1 || targetCount == 0) return false;
+        return targetActor[targetIndex] == actor;
+    }
+
     private static int aimCategory(ScriptVM target) {
         ScriptVM player = getPlayer();
         int dx = (target.posX >> 16) - (player.posX >> 16);
@@ -3076,6 +3103,11 @@ public class ScriptVM {
         else if (angle < 0xE4) category = 1;
 
         return category;
+    }
+
+    public static void resetFlash() {
+        flashLevel = 0x80;
+        flashStep = -8;
     }
 
     private static void finalizeAttackResult() {
@@ -3188,6 +3220,28 @@ public class ScriptVM {
             return 0;
         }
 
+        int full = AYA_STATS.actionTurnWord & 15;
+
+        if ((padTrigger & 0x2000) != 0) {
+            clearFlash();
+            turnSlot -= 1;
+            actionsLeft = full;
+            PEAUDIO.playCommonSfx(0x44C, 0, 0x80, 0x7F);
+            return 1;
+        }
+
+        if (targetCount >= 2 && (AYA_STATS.actionTurnWord & 0x40) == 0) {
+            int step = 0;
+            if ((padTrigger & 0x10) != 0) step = 1;
+            if ((padTrigger & 0x40) != 0) step = targetCount - 1;
+            if (step != 0) {
+                clearFlash();
+                targetIndex = (targetIndex + step) % targetCount;
+                resetFlash();
+                PEAUDIO.playCommonSfx(0x44E, 0, 0x80, 0x7F);
+            }
+        }
+
         flashTarget();
 
         if ((padTrigger & 0x200) != 0 && targetCount != 0) {
@@ -3197,6 +3251,25 @@ public class ScriptVM {
                 turnSlot = turnSlot - 1;
                 actionsLeft = AYA_STATS.actionTurnWord & 15;
             }
+
+            PEAUDIO.playCommonSfx(0x44C, 0, 0x80, 0x7F);
+        } else if ((padTrigger & 0x400) != 0) {
+            clearFlash();
+            PEAUDIO.playCommonSfx(0x44D, 0, 0x80, 0x7F);
+
+            if (queueCount == 0) {
+                gameStateFlags &= ~4;
+                return 0;
+            }
+
+            if (actionsLeft == full) turnSlot += 1;
+
+            int generation = queueGeneration[queueCount - 1];
+            while (queueCount > 0 && queueGeneration[queueCount - 1] == generation) queueCount -= 1;
+
+            actionsLeft = full;
+            targetIndex = 0;
+            resetFlash();
         }
 
         return 1;
@@ -3531,6 +3604,11 @@ public class ScriptVM {
         fadeFrame = 0;
     }
 
+    public static boolean isTargetOutOfRange() {
+        if (targetCount == 0) return false;
+        return targetDist[targetIndex] > AYA_STATS.actionRange;
+    }
+
     public static void stepFade() {
         if (fadeFrame >= fadeDuration) {
             fadeLevel[0] = fadeTarget[0];
@@ -3749,6 +3827,10 @@ public class ScriptVM {
 
     public int getActionMode() {
         return actionMode;
+    }
+
+    public int getBoundsIndex() {
+        return boundsIndex;
     }
 
     public int getCoreFlags() {

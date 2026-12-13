@@ -262,6 +262,11 @@ public class Game implements EntryPoint {
         if (Input.isKeyDown(SDLScancode.SDL_SCANCODE_F))
             pad |= (0x100 | 0x200 | 0x20000000);
 
+        if (Input.isKeyDown(SDLScancode.SDL_SCANCODE_Q))
+            pad |= 0x400;
+
+        if (Input.isKeyDown(SDLScancode.SDL_SCANCODE_E))
+            pad |= 0x2000;
 
         if (confirmPressed) {
             ScriptVM.confirm();
@@ -295,9 +300,7 @@ public class Game implements EntryPoint {
 
         PEHud.opaque.clear();
         PEHud.semi.clear();
-
-        if ((ScriptVM.gameStateFlags & 2) != 0 && (ScriptVM.battleEscapeFlag != 0)) PEHud.buildPlayerPanel();
-        renderer.uploadHud(Utils.intListToArray(PEHud.opaque), Utils.intListToArray(PEHud.semi));
+        PEHud.lines.clear();
 
         boolean changed = ScriptVM.stepBackgroundAnimations(ScriptVM.viewportIndex);
         boolean dirty = ScriptVM.takeBackgroundDirty();
@@ -355,6 +358,16 @@ public class Game implements EntryPoint {
         }
 
         renderer.upload(room.models(), viewports.get(ScriptVM.viewportIndex));
+
+        if (ScriptVM.battleModeState == 1) {
+            PSXViewport half = viewports.get(ScriptVM.viewportIndex);
+            int tx = renderer.getTargetScreenX() + half.width() / 2 - camera.getCamX();
+            int ty = renderer.getTargetScreenY() + half.height() / 2 - camera.getCamY();
+            PEHud.addTargetOverlay(tx, ty, ScriptVM.isTargetOutOfRange());
+        }
+
+        if ((ScriptVM.gameStateFlags & 2) != 0 && (ScriptVM.battleEscapeFlag != 0)) PEHud.buildPlayerPanel();
+        renderer.uploadHud(Utils.intListToArray(PEHud.opaque), Utils.intListToArray(PEHud.semi), Utils.intListToArray(PEHud.lines));
     }
 
     @Override

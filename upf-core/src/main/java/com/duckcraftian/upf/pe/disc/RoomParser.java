@@ -376,6 +376,13 @@ public class RoomParser {
             model.getColors()[v] = (int) u32LE(container, colorsAt + 4 * v);
         }
 
+        for (int p = 0; p < partCount; p++) {
+            int at = boundsAt + p * 16;
+            model.getBoundsPoint()[p * 3] = s16LE(container, at);
+            model.getBoundsPoint()[p * 3 + 1] = s16LE(container, at + 2);
+            model.getBoundsPoint()[p * 3 + 2] = s16LE(container, at + 4);
+        }
+
         for (int i = 0; i < primCount; i++) {
             int at = descriptionAt + 12 * i;
             model.getPrimKind()[i] = u8(container, at + 3);

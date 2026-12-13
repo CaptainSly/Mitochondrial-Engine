@@ -43,7 +43,8 @@ The following is implemented and working:
     - A VM that runs the original room scripts: Currently 130+ Op Handlers are implemented
 - Combat 
     - Battle Effects (In progress)
-    - You can shoot. You can't reload though.
+    - You can shoot. ~~You can't reload though~~ You CAN Reload!
+    - Range Dome and Selection HUD shows
     - ATB Gauge fills and plays sound when ready
     - Eve takes damage
     - Player panel draws
@@ -64,9 +65,8 @@ The following is implemented and working:
 
 The readme_images folder contains progress images.
 
-![dialogue_test](readme_images/dialogue_test_wip.png)
-![opera_scene_bug](readme_images/opera_hall_scene_bug.png)
 ![opera_scene_fix](readme_images/opera_hall_scene_fixed.png)
+![battle_hud_progress](readme_images/Battle_Hud_Progress.png)
 
 # System Requirements
 

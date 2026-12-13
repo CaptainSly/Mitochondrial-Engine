@@ -50,6 +50,7 @@ public class PERenderer implements IDisposable {
     private PSXTriangleBatch textBatch;
     private PSXTriangleBatch hudBatch;
     private PSXTriangleBatch hudSemiBatch;
+    private PSXTriangleBatch hudLineBatch;
     private PSXTriangleBatch lineBatch;
 
     private Framebuffer psxBuffer;
@@ -57,6 +58,7 @@ public class PERenderer implements IDisposable {
 
     private Vector3f fadeColor = new Vector3f();
     private int camX, camY;
+    private int targetScreenX, targetScreenY;
 
     private boolean isDebug = false;
 
@@ -88,14 +90,18 @@ public class PERenderer implements IDisposable {
         polygonShader.createUniform("additive");
 
         tileTexture = new PSXTexture();
+        textBatch = new PSXTriangleBatch(7);
+
         triangleBatch = new PSXTriangleBatch(8);
         lineBatch = new PSXTriangleBatch(8);
         semiBatch = new PSXTriangleBatch(8);
         shadowBatch = new PSXTriangleBatch(8);
         additiveBatch = new PSXTriangleBatch(8);
-        textBatch = new PSXTriangleBatch(7);
+
         hudBatch = new PSXTriangleBatch(8);
         hudSemiBatch = new PSXTriangleBatch(8);
+        hudLineBatch = new PSXTriangleBatch(8);
+
         psxBuffer = new Framebuffer(320, 224, GL_NEAREST, GL_NEAREST, GL_RGBA8, true);
         screen = new FramebufferQuad(psxBuffer);
     }
@@ -180,6 +186,7 @@ public class PERenderer implements IDisposable {
                 tileTexture.bind();
                 polygonShader.set("opacity", 1.0f);
                 hudBatch.draw();
+                hudLineBatch.drawLines();
                 polygonShader.set("opacity", 0.5f);
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -265,9 +272,10 @@ public class PERenderer implements IDisposable {
         textBatch.upload(verts);
     }
 
-    public void uploadHud(int[] opaque, int[] semi) {
+    public void uploadHud(int[] opaque, int[] semi, int[] lines) {
         hudBatch.upload(opaque);
         hudSemiBatch.upload(semi);
+        hudLineBatch.upload(lines);
     }
 
     public void upload(Room room) {
@@ -303,6 +311,9 @@ public class PERenderer implements IDisposable {
             int[] rot = vm.modelMatrix();
             int[] pos = {vm.getPosX() >> 16, vm.getPosY() >> 16, vm.getPosZ() >> 16};
             int[][] pose = model.pose(anim, vm.getFrame(), rot, pos);
+
+            if (ScriptVM.isCurrentTarget(vm)) projectTarget(model, pose, vm.getBoundsIndex(), viewport);
+
             int[] screen = model.project(pose, viewport.rotation(), viewport.translation());
             int[] lit = model.light(pose, vm.getShade(), vm.getLightNegativeY(), vm.getLightPositiveY(), ScriptVM.roomLightR, ScriptVM.roomLightG, ScriptVM.roomLightB);
             int[] q = shadowQuad(vm, pose, viewport);
@@ -544,6 +555,41 @@ public class PERenderer implements IDisposable {
         }
 
         return out;
+    }
+
+    public void projectTarget(PEModel model, int[][] pose, int index, PSXViewport viewport) {
+        int[] m = pose[index];
+
+        int[] boneRot = new int[9];
+        for (int i = 0; i < 9; i++) boneRot[i] = m[i];
+
+        int[] rot = PSXMath.mulMatrix(viewport.rotation(), boneRot);
+        int[] t = PSXMath.mulVector(viewport.rotation(), m[9], m[10], m[11]);
+        t[0] += viewport.translation()[0];
+        t[1] += viewport.translation()[1];
+        t[2] += viewport.translation()[2];
+        GTE.loadRotation(rot);
+        GTE.loadTranslation(t);
+
+        int x = model.getBoundsPoint()[index * 3];
+        int y = model.getBoundsPoint()[index * 3 + 1];
+        int z = model.getBoundsPoint()[index * 3 + 2];
+
+        GTE.writeData(0, (y << 16) | (x & 0xFFFF));
+        GTE.writeData(1, z);
+        GTE.execute(PSX.CMD_RTPS);
+
+        int sxy = GTE.readData(14);
+        targetScreenX = (short) sxy;
+        targetScreenY = (short) (sxy >> 16);
+    }
+
+    public int getTargetScreenX() {
+        return targetScreenX;
+    }
+
+    public int getTargetScreenY() {
+        return targetScreenY;
     }
 
     public void setCameraPosition(int camX, int camY) {

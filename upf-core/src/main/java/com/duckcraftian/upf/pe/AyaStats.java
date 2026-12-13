@@ -115,7 +115,7 @@ public class AyaStats {
     }
 
     public static void battleStartReset() {
-        PSX.srand(ScriptVM.debugTick);
+        PSX.srand(ScriptVM.frameCounter);
         buildWeaponAction();
         peTicks = 0;
         atbGauge = 0;

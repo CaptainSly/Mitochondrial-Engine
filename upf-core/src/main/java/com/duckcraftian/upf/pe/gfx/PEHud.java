@@ -2,7 +2,7 @@ package com.duckcraftian.upf.pe.gfx;
 
 
 import com.duckcraftian.upf.pe.script.ScriptVM;
-import org.tinylog.Logger;
+import com.duckcraftian.upf.ps1.PSXMath;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +30,7 @@ public class PEHud {
 
     public static List<Integer> opaque = new ArrayList<>();
     public static List<Integer> semi = new ArrayList<>();
+    public static List<Integer> lines = new ArrayList<>();
 
     public static int[] windowBounds = new int[8];
     public static int hudMode, hudX, hudY;
@@ -111,6 +112,88 @@ public class PEHud {
         }
 
         if (AYA_STATS.curHp <= 0) resetGaugeColors();
+    }
+
+    public static void addHudLine(int x0, int y0, int x1, int y1, int rgb) {
+        addPolyVertex(lines, x0, y0, 0, 0, -1, 0, 6, rgb);
+        addPolyVertex(lines, x1, y1, 0, 0, -1, 0, 6, rgb);
+    }
+
+    public static void addTargetOverlay(int tx, int ty, boolean outOfRange) {
+        int color = packRGB(0x96, 0x14, 0x14);
+        if (outOfRange) color = packRGB(0x32, 0x0A, 0x0A);
+
+        int[] rot = PSXMath.rotMatrixYXZ(0, 0, (ScriptVM.frameCounter * 64) & 0xFFF);
+        int[] corners = {-3, -16, 3, -16, 0, 0};
+        for (int i = 0; i < 3; i++) {
+            int[] p = PSXMath.mulVector(rot, corners[i * 2], corners[i * 2 + 1], 0);
+            addPolyVertex(opaque, tx + p[0], ty + p[1], 0, 0, -1, 0, 4, color);
+        }
+
+        addSprite(opaque, tx - 12, ty - 12, 0xE8, 0xE0, 24, 24, HUD_PAGE, HUD_CLUT, color, 5);
+
+        int nearX, nearY, farX, farY, boxX, boxY;
+        if (tx + 134 >= 301) {
+            nearX = tx - 8;
+            farX = tx - 35;
+            boxX = tx - 115;
+        } else {
+            nearX = tx + 8;
+            farX = tx + 35;
+            boxX = tx + 35;
+        }
+
+        if (ty - 82 < 0) {
+            nearY = ty + 8;
+            boxY = ty + 35;
+        } else {
+            nearY = ty - 8;
+            boxY = ty - 35;
+        }
+
+        addHudLine(nearX, nearY + 1, farX, boxY + 1, packRGB(0x60, 0x60, 0x60));
+        addHudLine(nearX, nearY, farX, boxY, packRGB(0xE0, 0xE0, 0xE0));
+        addFlatQuad(opaque, boxX, boxY, 80, 40, packRGB(0xE0, 0xE0, 0xE0), 7);
+        addFlatQuad(opaque, boxX + 1, boxY + 1, 78, 38, packRGB(0x60, 0x60, 0x60), 6);
+        addFlatQuad(opaque, boxX + 2, boxY + 2, 76, 36, packRGB(0x10, 0x10, 0x10), 5);
+        addTargetContents(boxX, boxY, color);
+    }
+
+    public static void addSmallNumber(int x, int y, int value, int rgb) {
+        while (true) {
+            int digit = value % 10;
+            addSprite(opaque, x, y, digit * 8, 0xF2, 6, 6, HUD_PAGE, HUD_CLUT, rgb, 4);
+            value /= 10;
+            x -= 6;
+            if (value == 0) break;
+        }
+    }
+
+    public static void addTargetContents(int boxX, int boxY, int pointerColor) {
+        int category = (AYA_STATS.actionAttackWord >> 20) & 3;
+
+        if (category == 2)
+            addSprite(opaque, boxX + 60, boxY + 4, 0xE0, 0xE0, 8, 16, HUD_PAGE, clutFor(0x1FD), 0x808080, 4);
+        else {
+            int u = 0xD4;
+            int row = 0x1FA;
+            if (category == 3) {
+                u = 0xD8;
+                row = 0x1FB;
+            } else if ((AYA_STATS.actionTurnWord & 0xC0) == 0x80) {
+                u = 0xDC;
+                row = 0x1FC;
+            }
+
+            for (int i = 0; i < ScriptVM.getActionsLeft(); i++) {
+                addSprite(opaque, boxX + 64 - i * 6, boxY + 4, u, 0xE0, 4, 16, HUD_PAGE, clutFor(row), 0x808080, 4);
+            }
+        }
+
+        addSprite(opaque, boxX + 8, boxY + 22, 0x58, 0xEF, 36, 5, HUD_PAGE, HUD_CLUT, 0x808080, 4);
+        addSmallNumber(boxX + 64, boxY + 21, ScriptVM.getShownAmmo(), 0x808080);
+        addSprite(opaque, boxX + 8, boxY + 30, 0x7C, 0xEF, 36, 5, HUD_PAGE, HUD_CLUT, 0x808080, 4);
+        addSmallNumber(boxX + 64, boxY + 29, ScriptVM.getTargetNumber(), pointerColor + 40);
     }
 
     private static int leftOf(int phase, int a, int b, int mid) {
@@ -216,6 +299,10 @@ public class PEHud {
         addPolyVertex(out, x + w, y, u + w, v, page, clut, slot, rgb);
         addPolyVertex(out, x + w, y + h, u + w, v + h, page, clut, slot, rgb);
         addPolyVertex(out, x, y + h, u, v + h, page, clut, slot, rgb);
+    }
+
+    public static int clutFor(int row) {
+        return (row << 6) | 19;
     }
 
     public static int packRGB(int r, int g, int b) {
