@@ -100,4 +100,5 @@ tasks.register<JavaExec>("runWithArgs") {
         "--enable-native-access=ALL-UNNAMED",
         "--sun-misc-unsafe-memory-access=allow"
     )
+    environment("SDL_VIDEO_DRIVER", "x11")
 }

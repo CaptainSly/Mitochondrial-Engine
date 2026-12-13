@@ -51,6 +51,8 @@ public class ScriptVM {
     public static int roomLightG = 0xFF;
     public static int roomLightB = 0xFF;
 
+    public static int flashLevel, flashStep;
+
     public static int padTrigger, padRelease, padOld;
 
     public static int moveLock;
@@ -145,6 +147,8 @@ public class ScriptVM {
     private boolean hasBody;
 
     private boolean hasCombatant;
+
+    private boolean tinted;
 
     private int streamStart;
 
@@ -663,6 +667,7 @@ public class ScriptVM {
             entityTintR = 128;
             entityTintG = 128;
             entityTintB = 128;
+            tinted = false;
 
             for (int i = 0; i < 54; i++) effects[i] = 0;
             for (int r = 0; r < 6; r++) {
@@ -2730,6 +2735,7 @@ public class ScriptVM {
                     actor.entityTintR = color;
                     actor.entityTintG = 128;
                     actor.entityTintB = color;
+                    actor.tinted = true;
                 }
             }
 
@@ -2790,7 +2796,7 @@ public class ScriptVM {
         ScriptVM player = getPlayer();
 
         if (battleStepEnd == 0) {
-            if ((player.animFrame / 0x10000) != 0 && (gameStateFlags & 0x800) == 0) return;
+            if ((player.animFrame / 0x10000) != 10 && (gameStateFlags & 0x800) == 0) return;
             player.entityFlags |= 0x100;
             ProcessManager.stopAllBoth();
             Logger.error("Results screen not ported");
@@ -2823,6 +2829,36 @@ public class ScriptVM {
         enemyCount = 0;
         moveLock &= ~0x10;
         AYA_STATS.weaponLoaded = AYA_STATS.actionAttackWord & 0x3FF;
+    }
+
+    public static void flashTarget() {
+        if (targetCount == 0) return;
+
+        if (flashLevel < 0x41) flashStep = 8;
+        else if (flashLevel >= 0xC0) flashStep = -8;
+
+        flashLevel += flashStep;
+
+        ScriptVM actor = targetActor[targetIndex];
+        actor.entityTintR = flashLevel;
+        actor.entityTintG = flashLevel;
+        actor.entityTintB = flashLevel;
+        actor.tinted = true;
+
+        Logger.debug("FlashLevel: " + flashLevel);
+    }
+
+    public static void clearFlash() {
+        if (targetCount == 0) return;
+        targetActor[targetIndex].tinted = false;
+    }
+
+    public int packedTint() {
+        return entityTintR | (entityTintG << 8) | (entityTintB << 16);
+    }
+
+    public boolean isTinted() {
+        return tinted;
     }
 
     private static void resetPlayerAfterBattle() {
@@ -3004,6 +3040,8 @@ public class ScriptVM {
             queueGeneration[i] = 0;
         }
 
+        flashLevel = 0x80;
+        flashStep = -8;
         turnSlot = (AYA_STATS.actionTurnWord >> 4) & 3;
         actionsLeft = AYA_STATS.actionTurnWord & 15;
         holdLead = AYA_STATS.animMode[0];
@@ -3143,7 +3181,10 @@ public class ScriptVM {
             return 0;
         }
 
+        flashTarget();
+
         if ((padTrigger & 0x200) != 0 && targetCount != 0) {
+            clearFlash();
             fillQueue();
             if (actionsLeft == 0) {
                 turnSlot = turnSlot - 1;

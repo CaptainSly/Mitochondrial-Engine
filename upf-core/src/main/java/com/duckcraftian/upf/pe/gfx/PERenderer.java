@@ -308,6 +308,12 @@ public class PERenderer implements IDisposable {
                 allShadow.addAll(Utils.intArrayToList(q));
             }
 
+            if (vm.isTinted()) {
+                for (int i = 0; i < lit.length; i++)
+                    lit[i] = vm.packedTint();
+            }
+
+
             if (vm.getType() == 0 && gunModel != null && (ScriptVM.moveLock & 2) == 0) {
                 int[][] gunPose = {pose[18], pose[18]};
                 int[] gunScreen = gunModel.project(gunPose, viewport.rotation(), viewport.translation());
