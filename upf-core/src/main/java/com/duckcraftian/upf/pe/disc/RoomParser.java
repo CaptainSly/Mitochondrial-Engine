@@ -93,6 +93,37 @@ public class RoomParser {
         return tiles;
     }
 
+    public static int[] parseDomeVertices(byte[] container, int offset) {
+        int vertexCount = u8(container, offset + 1);
+        int[] out = new int[vertexCount * 3];
+
+        for (int i = 0; i < vertexCount; i++) {
+            int at = offset + 0x1C + i * 8;
+            out[i * 3] = s16LE(container, at);
+            out[i * 3 + 1] = s16LE(container, at + 2);
+            out[i * 3 + 2] = s16LE(container, at + 4);
+        }
+
+        return out;
+    }
+
+    public static int[] parseDomeFaces(byte[] container, int offset) {
+        int vertexCount = u8(container, offset + 1);
+        int skipCount = u8(container, offset + 8) + u8(container, offset + 9);
+        int faceCount = u8(container, offset + 10);
+        int facesAt = offset + 0x1C + vertexCount * 8 + skipCount * 4;
+        int[] out = new int[faceCount * 3];
+
+        for (int i = 0; i < faceCount; i++) {
+            int at = facesAt + i * 4;
+            out[i * 3] = u8(container, at);
+            out[i * 3 + 1] = u8(container, at + 1);
+            out[i * 3 + 2] = u8(container, at + 2);
+        }
+
+        return out;
+    }
+
     public static int[] readScriptStreams(byte[] container) {
         int directoryOffset = (int) u32LE(container, 4);
         int field = (int) u32LE(container, directoryOffset + 0x14);

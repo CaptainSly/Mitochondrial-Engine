@@ -22,12 +22,12 @@ import com.duckcraftian.upf.system.Utils;
 import org.joml.Vector2f;
 import org.joml.Vector2i;
 import org.joml.Vector3f;
-import org.tinylog.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static com.duckcraftian.upf.pe.ParasiteEve.AYA_STATS;
 import static com.duckcraftian.upf.pe.ParasiteEve.SCENE_OBJECT_MODELKEY;
 import static com.duckcraftian.upf.ps1.PSX.GTE;
 import static org.lwjgl.opengl.GL11.*;
@@ -50,6 +50,7 @@ public class PERenderer implements IDisposable {
     private PSXTriangleBatch textBatch;
     private PSXTriangleBatch hudBatch;
     private PSXTriangleBatch hudSemiBatch;
+    private PSXTriangleBatch lineBatch;
 
     private Framebuffer psxBuffer;
     private FramebufferQuad screen;
@@ -88,6 +89,7 @@ public class PERenderer implements IDisposable {
 
         tileTexture = new PSXTexture();
         triangleBatch = new PSXTriangleBatch(8);
+        lineBatch = new PSXTriangleBatch(8);
         semiBatch = new PSXTriangleBatch(8);
         shadowBatch = new PSXTriangleBatch(8);
         additiveBatch = new PSXTriangleBatch(8);
@@ -160,6 +162,7 @@ public class PERenderer implements IDisposable {
                 glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
                 glDepthMask(false);
                 additiveBatch.draw();
+                lineBatch.drawLines();
                 polygonShader.set("additive", 0);
                 glDepthMask(true);
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -368,9 +371,100 @@ public class PERenderer implements IDisposable {
         for (int i = 0; i < allShadow.size(); i++)
             shadowTris[i] = allShadow.get(i);
 
+        int[] lines = new int[0];
+        if (ScriptVM.battleModeState == 1) lines = domeLines(viewport);
+
         upload(tris);
+        lineBatch.upload(lines);
         semiBatch.upload(semiTris);
         shadowBatch.upload(shadowTris);
+    }
+
+    public void uploadDomePoint(List<Integer> out, int x, int y, int depth, int color) {
+        out.add(x);
+        out.add(y);
+        out.add(0);
+        out.add(0);
+        out.add(-1);
+        out.add(0);
+        out.add(depth);
+        out.add(color);
+    }
+
+    public int[] domeLines(PSXViewport viewport) {
+        List<Integer> out = new ArrayList<>();
+        ScriptVM player = ScriptVM.getPlayer();
+        int frame = ScriptVM.domeFrame;
+        ScriptVM.domeFrame = frame + 1;
+
+        int full = AYA_STATS.actionRange;
+        if ((AYA_STATS.stateFlags & 0x30) == 0x10) full = 200;
+
+        int radius = 0, yaw = 0;
+        if (frame < 10) {
+            radius = full * frame / 10;
+            yaw = frame * 64;
+        } else {
+            radius = full;
+            yaw = frame * 16 + 10;
+        }
+        int[] basis = PSXMath.rotMatrixYXZ(0, yaw & 0xFFE, 0);
+        int size = radius / 4;
+        for (int i = 0; i < basis.length; i++) basis[i] = (basis[i] * size) / 4096;
+
+        int[] rot = PSXMath.mulMatrix(viewport.rotation(), basis);
+        int[] tran = PSXMath.mulVector(viewport.rotation(), player.getPosX() >> 16, player.getPosY() >> 16, player.getPosZ() >> 16);
+        tran[0] += viewport.translation()[0];
+        tran[1] += viewport.translation()[1];
+        tran[2] += viewport.translation()[2];
+        GTE.loadRotation(rot);
+        GTE.loadTranslation(tran);
+
+        int[] verts = ScriptVM.domeVertices;
+        int[] faces = ScriptVM.domeFaces;
+
+        int[] sx = new int[verts.length / 3];
+        int[] sy = new int[verts.length / 3];
+        int[] sz = new int[verts.length / 3];
+
+        for (int i = 0; i < sx.length; i++) {
+            GTE.writeData(0, (verts[i * 3 + 1] << 16) | (verts[i * 3] & 0xFFFF));
+            GTE.writeData(1, verts[i * 3 + 2]);
+            GTE.execute(PSX.CMD_RTPS);
+            int sxy = GTE.readData(14);
+            sx[i] = (short) sxy;
+            sy[i] = (short) (sxy >> 16);
+            sz[i] = GTE.readData(19);
+        }
+
+        for (int f = 0; f < faces.length / 3; f++) {
+            int a = faces[f * 3];
+            int b = faces[f * 3 + 1];
+            int c = faces[f * 3 + 2];
+
+            GTE.writeData(12, (sy[a] << 16) | (sx[a] & 0xFFFF));
+            GTE.writeData(13, (sy[b] << 16) | (sx[b] & 0xFFFF));
+            GTE.writeData(14, (sy[c] << 16) | (sx[c] & 0xFFFF));
+            GTE.execute(PSX.CMD_NCLIP);
+            boolean front = GTE.readData(24) > 0;
+
+            int[] ends = {a, b, b, c, a, c};
+            for (int e = 0; e < 3; e++) {
+                int p = ends[e * 2];
+                int q = ends[e * 2 + 1];
+                boolean ground = verts[p * 3 + 1] == 0 && verts[q * 3 + 1] == 0;
+                int depth = (sz[p] + sz[q]) / 8;
+
+                if ((front || ground) && depth < 0x1000) {
+                    int color = 0x002000;
+                    if (ground) color = 0x3F3F00;
+                    uploadDomePoint(out, sx[p], sy[p], depth, color);
+                    uploadDomePoint(out, sx[q], sy[q], depth, color);
+                }
+            }
+        }
+
+        return Utils.intListToArray(out);
     }
 
     public void upload(PSXImage image) {
@@ -472,6 +566,7 @@ public class PERenderer implements IDisposable {
 
         hudBatch.onDispose();
         hudSemiBatch.onDispose();
+        lineBatch.onDispose();
         triangleBatch.onDispose();
         semiBatch.onDispose();
         shadowBatch.onDispose();

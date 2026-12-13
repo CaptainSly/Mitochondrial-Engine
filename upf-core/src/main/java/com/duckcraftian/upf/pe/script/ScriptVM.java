@@ -84,6 +84,11 @@ public class ScriptVM {
     public static int[] playerName = {0x10, 0x48, 0x30};
     public static int[] pendingScroll = null;
 
+    public static int[] domeVertices;
+    public static int[] domeFaces;
+
+    public static int domeFrame = 0;
+
     public static int serialCounter;
     public static int nodeSeqCounter;
 
@@ -2844,8 +2849,6 @@ public class ScriptVM {
         actor.entityTintG = flashLevel;
         actor.entityTintB = flashLevel;
         actor.tinted = true;
-
-        Logger.debug("FlashLevel: " + flashLevel);
     }
 
     public static void clearFlash() {
@@ -3054,6 +3057,10 @@ public class ScriptVM {
         turnLocked = true;
         Logger.debug("Target Count: " + targetCount + ", Turn Slot: " + turnSlot + ", Actions Left: " + actionsLeft);
         PEAUDIO.stopSfx(0, 0xFF);
+
+        domeFrame = 0;
+        ScriptVM player = getPlayer();
+        PEAUDIO.playSfxAt(0x457, player.posX >> 16, player.posY >> 16, player.posZ >> 16);
     }
 
     private static int aimCategory(ScriptVM target) {

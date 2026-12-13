@@ -44,6 +44,8 @@ public class ParasiteEve {
 
     public static final long SCENE_OBJECT_MODELKEY = 0xC4B5BA04L;
 
+    public static final long DOME_MODELKEY = 0xCAAD0704L;
+
     public static final long NORMAL_TABLE_BYTES = 240 * 8;
     public static final long AKAO_LFO_BYTES = 1480;
     public static final long PLAYER_TEXTURE_WORD = 0x2F200;

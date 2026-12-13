@@ -56,6 +56,12 @@ public class PSXTriangleBatch implements IDisposable {
         glBindVertexArray(0);
     }
 
+    public void drawLines() {
+        glBindVertexArray(vao);
+        glDrawArrays(GL_LINES, 0, vertexCount);
+        glBindVertexArray(0);
+    }
+
     @Override
     public void onDispose() {
         glDeleteVertexArrays(vao);

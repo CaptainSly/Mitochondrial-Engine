@@ -18,10 +18,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static com.duckcraftian.upf.pe.ParasiteEve.SCENE_OBJECT_MODELKEY;
-import static com.duckcraftian.upf.pe.ParasiteEve.STAND_IN_ACTION_SET;
-import static com.duckcraftian.upf.pe.disc.RoomParser.parseModel;
-import static com.duckcraftian.upf.pe.disc.RoomParser.readKeyedOffset;
+import static com.duckcraftian.upf.pe.ParasiteEve.*;
+import static com.duckcraftian.upf.pe.disc.RoomParser.*;
 import static com.duckcraftian.upf.serialization.UPDHSerializer.getStreamedData;
 
 public class RoomLoader {
@@ -48,6 +46,10 @@ public class RoomLoader {
             int gunOffset = readKeyedOffset(sceneAssets, SCENE_OBJECT_MODELKEY);
             PEModel gunModel = parseModel(sceneAssets, gunOffset);
             sceneModels.put((int) SCENE_OBJECT_MODELKEY, gunModel);
+
+            int domeOffset = readKeyedOffset(sceneAssets, DOME_MODELKEY);
+            ScriptVM.domeVertices = parseDomeVertices(sceneAssets, domeOffset);
+            ScriptVM.domeFaces = parseDomeFaces(sceneAssets, domeOffset);
 
             byte[] container = getStreamedData(imagesFile, "rooms/" + mapName + "/container");
             int[][] modelRecords = RoomParser.readModelRecords(container);
