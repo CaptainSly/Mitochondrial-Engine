@@ -126,7 +126,6 @@ public class ScriptVM {
     private int shadowRadius;
 
     private int entityFlags;
-
     private int entityMode;
     private int actionMode;
 
@@ -151,6 +150,8 @@ public class ScriptVM {
     private boolean hasBody;
 
     private boolean hasCombatant;
+    private int savedMode, savedFrame, savedPrev, savedStep, savedInterp;
+    private int shoveFrames, shoveAmplitude, shoveAngle;
 
     private boolean tinted;
 
@@ -613,7 +614,6 @@ public class ScriptVM {
                 }
             }
         }
-
         int oldX = baseX >> 16;
         int oldZ = baseZ >> 16;
         x = posX >> 16;
@@ -665,9 +665,20 @@ public class ScriptVM {
 
             fields[94] = 1;
             fields[95] = 1;
+
+            savedMode = 0;
+            savedFrame = 0;
+            savedPrev = 0;
+            savedStep = 0;
+            savedInterp = 0;
+            shoveFrames = 0;
+            shoveAmplitude = 0;
+            shoveAngle = 0;
+
             deathPhase = 0;
             deathFadeStep = 0;
             deathFadeFrames = 0;
+
             entityTintR = 128;
             entityTintG = 128;
             entityTintB = 128;
@@ -2235,6 +2246,58 @@ public class ScriptVM {
 
     }
 
+    public void updateEntityFacing() {
+        int kind = fields[42] & 0xFF;
+        if (kind != 0) return;
+        if ((coreFlags & 0xE) != 0) return;
+
+        boolean playerBusy = (AYA_STATS.stateFlags & 0x80000) != 0;
+        if (!(playerBusy && getAttackEffectState() != 0)) {
+            if ((fields[96] & 0xFF) == 1) {
+                fields[96] = 2;
+                savedMode = actionMode;
+                savedInterp = (entityFlags >> 9) & 1;
+                savedFrame = animFrame;
+                savedPrev = animPrev;
+                savedStep = animStep;
+            }
+        }
+
+        int dir = calcRelativeAngle(getPlayer(), this);
+        if (dir > 0x400 && dir < 0xC00) setActionMode(1);
+        else setActionMode(0);
+
+        Logger.debug("FLINCH | Dir: " + dir + ", actionMode: " + actionMode + ", fields[96]: " + fields[96] + ", fields[80]: " + fields[80]);
+
+        animStep = 0x10000;
+        entityFlags |= 0x1000;
+
+        if (playerBusy) return;
+        if ((coreFlags & 0x100000) == 0) return;
+        int state = fields[80] & 0xFF;
+
+        switch (state) {
+            case 0 -> {
+                return;
+            }
+            case 2 -> {
+                shoveFrames = 2;
+                shoveAmplitude = 0x46;
+            }
+            case 3 -> {
+                shoveFrames = 5;
+                shoveAmplitude = 0x14;
+            }
+            case 1 -> {
+                shoveAmplitude = 0x190;
+            }
+        }
+
+        shoveAngle = toS16(getPlayer().rotY + 0x800);
+        posX += ((shoveAmplitude * PSXMath.rsin(shoveAngle)) << 4);
+        posZ += ((shoveAmplitude * PSXMath.rcos(shoveAngle)) << 4);
+    }
+
     public static boolean takeBackgroundDirty() {
         boolean dirty = backgroundDirty;
         backgroundDirty = false;
@@ -2592,10 +2655,6 @@ public class ScriptVM {
             if (shotFired) resolveHitOnTimer();
             AYA_STATS.tickATB();
             AYA_STATS.tickPE();
-
-            for (ScriptVM actor : getActors())
-                if (actor != getPlayer() && actor.hasCombatant && (actor.coreFlags & 0x6000) == 0x2000)
-                    stepEnemyMovement(actor);
 
             if (battleModeState == 6) {
                 PEHud.updateGaugeColors();
@@ -3000,6 +3059,9 @@ public class ScriptVM {
 
         int before = enemy.fields[44];
         enemy.fields[44] = enemy.fields[44] - damage;
+
+        if ((AYA_STATS.stateFlags & 0x80000) == 0) enemy.updateEntityFacing();
+
         enemy.coreFlags = (enemy.coreFlags & ~0x6000) | 0x4000;
         Logger.debug("HIT | Reaction: " + (reaction >> 15) + ", Attack Power: " + attackPower + ", Damage: " + damage + ", HP Before: " + before + ", HP After: " + enemy.readCombatField(44));
     }
@@ -3204,6 +3266,20 @@ public class ScriptVM {
         }
 
         return 0;
+    }
+
+    public static int calcRelativeAngle(ScriptVM target, ScriptVM viewer) {
+        int dx = target.posX - viewer.posX;
+        int dz = target.posZ - viewer.posZ;
+
+        int a = 0x800 - PSXMath.ratan2(dx, dz);
+        a = toS16(a);
+        a += viewer.rotY;
+        int wrapped;
+        if (a >= 0) wrapped = (a >> 12) << 12;
+        else wrapped = ((a + 0xFFF) >> 12) << 12;
+
+        return toS16(a - wrapped);
     }
 
     private static int distToPlayer(ScriptVM target) {
@@ -3536,6 +3612,42 @@ public class ScriptVM {
                 }
             }
         }
+
+        if ((coreFlags & 0x6000) != 0) {
+            int phase = coreFlags & 0x6000;
+            int kind = fields[42] & 0xFF;
+            if (phase == 0x2000) {
+                stepEnemyMovement(this);
+                Logger.error("Hit Spark (Asset_Find08w) not ported");
+            } else if (phase == 0x4000) {
+                if (kind == 0 && (coreFlags & 0xE) == 0) {
+                    if (animLastFrame == (animPrev >> 16)) {
+                        if ((fields[96] & 0xFF) == 2 && (coreFlags & 0x1800) == 0) {
+                            fields[96] = 1;
+                            setActionMode(savedMode);
+                            if (savedInterp != 0) entityFlags |= 0x200;
+                            animFrame = savedFrame;
+                            animPrev = savedPrev;
+                            animStep = savedStep;
+                        } else setActionMode((byte) fields[47]);
+
+                        coreFlags &= ~0x6000;
+                        if ((AYA_STATS.stateFlags & 0x80000) == 0 && (coreFlags & 0x1800) == 0) entityFlags &= ~0x1000;
+                    } else if ((fields[80] & 0xFF) >= 2 && shoveFrames != 0) {
+                        posX += ((shoveAmplitude * PSXMath.rsin(shoveAngle)) << 4);
+                        posZ += ((shoveAmplitude * PSXMath.rcos(shoveAngle)) << 4);
+                        shoveFrames -= 1;
+                    }
+                } else Logger.error("Hit Phase of Kind ~= 0 / status enemies not ported");
+            }
+
+            if (kind != 1) {
+                motionX = 0;
+                motionY = 0;
+                motionZ = 0;
+            }
+        }
+
         if (fields[44] <= 0 && (gameStateFlags & 0x100) == 0) {
             int kind = fields[42] & 0xFF;
             boolean settled = (coreFlags & 0x6000) == 0;

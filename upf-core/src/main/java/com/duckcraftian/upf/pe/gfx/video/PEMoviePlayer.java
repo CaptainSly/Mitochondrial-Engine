@@ -55,7 +55,6 @@ public class PEMoviePlayer implements IDisposable {
             Mdec.toRGBA(pixels, 320, 240, rgba);
             quad.update(rgba);
             shown = idx;
-            Logger.debug("FMV Show: " + idx + ", clock: " + source.movieClock());
         }
 
     }

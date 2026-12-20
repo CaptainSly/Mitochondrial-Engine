@@ -149,7 +149,7 @@ public class Game implements EntryPoint {
         }
         ScriptVM.movieStarter = m -> playMovie(movieName(m), false, false);
 
-        loadMap("m004");
+        loadMap("m431");
     }
 
     public void loadMap(String mapName) {
