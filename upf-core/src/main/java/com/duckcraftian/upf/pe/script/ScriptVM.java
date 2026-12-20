@@ -43,7 +43,6 @@ public class ScriptVM {
 
     public static int viewportIndex = 0;
     public static boolean viewportChanged = false;
-
     public static boolean textboxSharedBackdrop = false;
 
     public static int roomLightR = 0xFF;
@@ -56,6 +55,11 @@ public class ScriptVM {
 
     public static int moveLock;
     public static int gameStateFlags = 0;
+
+    public static int loopFlags = 0;
+    public static int sceneDispatchToken = 0;
+    public static int movieIndex = -1;
+
     public static int battleModeState = 0;
     public static int battleEscapeFlag = 0;
     public static int menuUnlockMask = 61;
@@ -227,7 +231,6 @@ public class ScriptVM {
     private static final int[] FOLLOW_MODES = {7, 9, 11};
     private static final int[] HIT_COUNT_PERCENT = {0, 100, 60, 41, 0, 25, 0, 18, 0, 0, 13};
     private static final int IDLE_MODE = 4;
-
 
     private static boolean readySeeded = false;
 

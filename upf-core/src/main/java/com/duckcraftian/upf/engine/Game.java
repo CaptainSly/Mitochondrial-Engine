@@ -3,6 +3,7 @@ package com.duckcraftian.upf.engine;
 import com.duckcraftian.upf.UPF;
 import com.duckcraftian.upf.engine.system.EntryPoint;
 import com.duckcraftian.upf.pe.AyaStats;
+import com.duckcraftian.upf.pe.PEPad;
 import com.duckcraftian.upf.pe.ParasiteEve;
 import com.duckcraftian.upf.pe.audio.PEAudio;
 import com.duckcraftian.upf.pe.disc.PERipper;
@@ -12,6 +13,7 @@ import com.duckcraftian.upf.pe.effects.EffectProgram;
 import com.duckcraftian.upf.pe.effects.EffectTaskRunner;
 import com.duckcraftian.upf.pe.effects.ProcessManager;
 import com.duckcraftian.upf.pe.gfx.*;
+import com.duckcraftian.upf.pe.menu.MenuWidget;
 import com.duckcraftian.upf.pe.rooms.PSXViewport;
 import com.duckcraftian.upf.pe.rooms.Room;
 import com.duckcraftian.upf.pe.rooms.RoomLoader;
@@ -20,7 +22,8 @@ import com.duckcraftian.upf.ps1.data_types.PSXImage;
 import com.duckcraftian.upf.ps1.disc.DiscFileSystem;
 import com.duckcraftian.upf.pe.gfx.video.PEMoviePlayer;
 import com.duckcraftian.upf.system.Utils;
-import com.duckcraftian.upf.utils.Input;
+import com.duckcraftian.upf.utils.input.Input;
+import org.lwjgl.sdl.SDLGamepad;
 import org.lwjgl.sdl.SDLScancode;
 import org.tinylog.Logger;
 
@@ -39,6 +42,7 @@ import static com.duckcraftian.upf.pe.disc.SquareImageParser.convertBytesToImage
 import static com.duckcraftian.upf.pe.disc.SquareImageParser.findKeyedAssetTable;
 import static com.duckcraftian.upf.serialization.UPDHSerializer.getStreamedData;
 import static com.duckcraftian.upf.system.DataTypeHelper.*;
+import static org.lwjgl.sdl.SDLGamepad.*;
 
 public class Game implements EntryPoint {
 
@@ -130,6 +134,20 @@ public class Game implements EntryPoint {
                 PEHud.windowBounds[i] = u16LE(windowBounds, i * 2);
             }
 
+            byte[] menuSimpleData = getStreamedData(imageFile, "menu/simpleDescriptors");
+            MenuWidget.SIMPLE = new int[0x41 * 4];
+            for (int i = 0; i < 0x41; i++) {
+                MenuWidget.SIMPLE[4 * i] = s32LE(menuSimpleData, 16 * i);
+                MenuWidget.SIMPLE[4 * i + 1] = s32LE(menuSimpleData, 16 * i + 4);
+                MenuWidget.SIMPLE[4 * i + 2] = s32LE(menuSimpleData, 16 * i + 8);
+                MenuWidget.SIMPLE[4 * i + 3] = s32LE(menuSimpleData, 16 * i + 12);
+            }
+
+            Logger.debug("Row 1 of Simple: " + MenuWidget.SIMPLE[4] + ", " + MenuWidget.SIMPLE[5] + ", " + MenuWidget.SIMPLE[6] + ", " + MenuWidget.SIMPLE[7]);
+
+            MenuWidget.initPool();
+
+
             PEText.metrics = fontMetrics;
             AYA_STATS.levelStats = levelStats;
             AYA_STATS.dataPack = dataPack;
@@ -149,7 +167,7 @@ public class Game implements EntryPoint {
         }
         ScriptVM.movieStarter = m -> playMovie(movieName(m), false, false);
 
-        loadMap("m431");
+        loadMap("m004");
     }
 
     public void loadMap(String mapName) {
@@ -214,13 +232,13 @@ public class Game implements EntryPoint {
         }
 
         if (moviePlayer == null && !ScriptVM.openMessages.isEmpty()) {
-            if (Input.isKeyJustDown(SDLScancode.SDL_SCANCODE_F))
+            if (Input.isKeyJustDown(SDLScancode.SDL_SCANCODE_K) || (Input.doesPlayerExist(0) && Input.isControllerButtonJustDown(0, SDL_GAMEPAD_BUTTON_SOUTH)))
                 confirmPressed = true;
 
-            if (Input.isKeyJustDown(SDLScancode.SDL_SCANCODE_W))
+            if (Input.isKeyJustDown(SDLScancode.SDL_SCANCODE_W) || (Input.doesPlayerExist(0) && Input.isControllerButtonJustDown(0, SDL_GAMEPAD_BUTTON_DPAD_UP)))
                 upPressed = true;
 
-            if (Input.isKeyJustDown(SDLScancode.SDL_SCANCODE_S))
+            if (Input.isKeyJustDown(SDLScancode.SDL_SCANCODE_S) || (Input.doesPlayerExist(0) && Input.isControllerButtonJustDown(0, SDL_GAMEPAD_BUTTON_DPAD_DOWN)))
                 downPressed = true;
         }
 
@@ -243,30 +261,9 @@ public class Game implements EntryPoint {
     public void tick() {
 
         // Player Pad Control
-        int pad = 0;
-        if (Input.isKeyDown(SDLScancode.SDL_SCANCODE_W))
-            pad |= 0x08;
+        PEPad.poll();
+        int pad = PEPad.bits;
 
-        if (Input.isKeyDown(SDLScancode.SDL_SCANCODE_S))
-            pad |= 0x20;
-
-        if (Input.isKeyDown(SDLScancode.SDL_SCANCODE_A))
-            pad |= 0x40;
-
-        if (Input.isKeyDown(SDLScancode.SDL_SCANCODE_D))
-            pad |= 0x10;
-
-        if (Input.isKeyDown(SDLScancode.SDL_SCANCODE_LSHIFT))
-            pad |= 0x01;
-
-        if (Input.isKeyDown(SDLScancode.SDL_SCANCODE_F))
-            pad |= (0x100 | 0x200 | 0x20000000);
-
-        if (Input.isKeyDown(SDLScancode.SDL_SCANCODE_Q))
-            pad |= 0x400;
-
-        if (Input.isKeyDown(SDLScancode.SDL_SCANCODE_E))
-            pad |= 0x2000;
 
         if (confirmPressed) {
             ScriptVM.confirm();

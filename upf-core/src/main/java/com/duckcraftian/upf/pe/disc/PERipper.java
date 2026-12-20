@@ -332,6 +332,9 @@ public class PERipper {
 
         entries.put("render/normals", Arrays.copyOfRange(exe, at, ((int) (at + NORMAL_TABLE_BYTES))));
 
+        at = (int) ((0x80092478 - loadAddress) + 0x800);
+        entries.put("menu/simpleDescriptors", Arrays.copyOfRange(exe, at, at + 0x410));
+
         // BITCH DON'T TELL ME WHAT TO DO!
         int akaoDirAt = (int) (AKAO_LENGTHS_RAM - loadAddress) + 0x800;
         entries.put("sound/akao/lengths", Arrays.copyOfRange(exe, akaoDirAt, akaoDirAt + 128));
@@ -371,7 +374,7 @@ public class PERipper {
         Logger.debug("FX Draw Table Size: " + entries.get("common/fxDrawTables").length);
 
         int emberTrackAt = (int) ((FX_EMBER_TRACK_RAM - loadAddress) + 0x800);
-        entries.put("common/fxEmberColorTrack", Arrays.copyOfRange(exe, emberTrackAt, (int) (emberTrackAt  + 0x28L)));
+        entries.put("common/fxEmberColorTrack", Arrays.copyOfRange(exe, emberTrackAt, (int) (emberTrackAt + 0x28L)));
         Logger.debug("FX Ember Color Track Size: " + entries.get("common/fxEmberColorTrack").length);
 
         int constantsAt = (int) ((FX_CONSTANTS_RAM - loadAddress) + 0x800);

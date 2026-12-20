@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static com.duckcraftian.upf.pe.ParasiteEve.AYA_STATS;
 import static com.duckcraftian.upf.pe.ParasiteEve.PEAUDIO;
 import static com.duckcraftian.upf.pe.disc.SquareImageParser.findKeyedAssetTable;
 import static com.duckcraftian.upf.ps1.PSX.*;
@@ -625,7 +626,8 @@ public class EffectTaskRunner implements ProcessCommand {
                     ScriptVM owner = ProcessManager.slotOwner[currentProcess];
                     int flags = owner.getCoreFlags();
                     if ((flags & 0x3F000000) != 0x01000000) return 0;
-                    ScriptVM.getPlayer().orEntityFlags(0x4000);
+                    AYA_STATS.stateFlags |= 0x4000;
+
                     flags = (flags & 0xC0FFFFFF) | 0x11000000;
                     flags = flags | 0x80000000;
                     owner.setCoreFlags(flags);

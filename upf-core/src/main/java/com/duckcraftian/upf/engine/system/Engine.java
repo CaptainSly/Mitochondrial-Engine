@@ -2,11 +2,10 @@ package com.duckcraftian.upf.engine.system;
 
 import com.duckcraftian.upf.UPF;
 import com.duckcraftian.upf.engine.Game;
-import com.duckcraftian.upf.engine.audio.AudioOutput;
 import com.duckcraftian.upf.system.event.EventBus;
 import com.duckcraftian.upf.system.registries.PluginRegistryManager;
 import com.duckcraftian.upf.system.registries.RegistryManager;
-import com.duckcraftian.upf.utils.Input;
+import com.duckcraftian.upf.utils.input.Input;
 import com.google.gson.GsonBuilder;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.sdl.*;
@@ -14,6 +13,7 @@ import org.tinylog.Logger;
 
 import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.sdl.SDLEvents.*;
+import static org.lwjgl.sdl.SDLGamepad.SDL_GAMEPAD_AXIS_LEFTX;
 import static org.lwjgl.sdl.SDLVideo.SDL_GL_SetSwapInterval;
 import static org.lwjgl.sdl.SDLVideo.SDL_GL_SwapWindow;
 import static org.lwjgl.sdl.SDL_Event.create;
@@ -127,36 +127,55 @@ public class Engine {
                 if (type == SDL_EVENT_GAMEPAD_ADDED || type == SDL_EVENT_GAMEPAD_REMOVED) {
                     SDL_GamepadDeviceEvent deviceEvent = event.gdevice();
                     boolean wasAdded = type == SDL_EVENT_GAMEPAD_ADDED;
-                }
 
-                if (type == SDL_EVENT_GAMEPAD_REMAPPED) {
-                    SDL_GamepadDeviceEvent deviceEvent = event.gdevice();
-                }
+                    if (wasAdded) {
+                        long gamepad = SDLGamepad.SDL_OpenGamepad(deviceEvent.which());
+                        int gamepadId = SDLGamepad.SDL_GetGamepadID(gamepad);
+                        int gamepadType = SDLGamepad.SDL_GetGamepadType(gamepad);
+                        Input.CONTROLLER_MAP.put(deviceEvent.which(), gamepad);
+                        Input.addController(gamepad, gamepadId, gamepadType);
+                    } else {
+                        long gamepad = Input.CONTROLLER_MAP.get(deviceEvent.which());
+                        int gamepadId = SDLGamepad.SDL_GetGamepadID(gamepad);
+                        Input.CONTROLLER_MAP.remove(deviceEvent.which());
+                        Input.removeController(gamepadId);
+                    }
 
-                if (type == SDL_EVENT_GAMEPAD_UPDATE_COMPLETE) {
-                    SDL_GamepadDeviceEvent deviceEvent = event.gdevice();
                 }
 
                 if (type == SDL_EVENT_GAMEPAD_SENSOR_UPDATE) {
+                    SDL_GamepadDeviceEvent deviceEvent = event.gdevice();
                     SDL_GamepadSensorEvent sensorEvent = event.gsensor();
                 }
 
                 if (type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || type == SDL_EVENT_GAMEPAD_BUTTON_UP) {
+                    SDL_GamepadDeviceEvent deviceEvent = event.gdevice();
                     SDL_GamepadButtonEvent buttonEvent = event.gbutton();
                     boolean isDown = type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+                    byte button = buttonEvent.button();
 
+                    long gamepad = Input.CONTROLLER_MAP.get(deviceEvent.which());
+                    int gamepadId = SDLGamepad.SDL_GetGamepadID(gamepad);
+                    Input.onControllerButtonDown(gamepadId, button, isDown);
                 }
 
                 if (type == SDL_EVENT_GAMEPAD_TOUCHPAD_DOWN || type == SDL_EVENT_GAMEPAD_TOUCHPAD_UP) {
+                    SDL_GamepadDeviceEvent deviceEvent = event.gdevice();
                     SDL_GamepadTouchpadEvent touchEvent = event.gtouchpad();
                     boolean isDown = type == SDL_EVENT_GAMEPAD_TOUCHPAD_DOWN;
                 }
 
                 if (type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
+                    SDL_GamepadDeviceEvent deviceEvent = event.gdevice();
                     SDL_GamepadAxisEvent axisEvent = event.gaxis();
+
+                    long gamepad = Input.CONTROLLER_MAP.get(deviceEvent.which());
+                    int gamepadId = SDLGamepad.SDL_GetGamepadID(gamepad);
+                    Input.onControllerAxis(gamepadId, axisEvent.axis(), axisEvent.value());
                 }
 
                 if (type == SDL_EVENT_GAMEPAD_TOUCHPAD_MOTION) {
+                    SDL_GamepadDeviceEvent deviceEvent = event.gdevice();
                     SDL_GamepadTouchpadEvent touchEvent = event.gtouchpad();
                 }
 

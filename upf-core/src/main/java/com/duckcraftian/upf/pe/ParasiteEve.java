@@ -170,6 +170,7 @@ public class ParasiteEve {
     public static final int WaitForFade = 156;
     public static final int ScaleAnimValue = 157;
     public static final int SetMenuUnlockMask = 166;
+    public static final int GiveItem = 167;
     public static final int SetSceneFlag2000 = 170;
     public static final int ClearSceneFlag2000 = 171;
     public static final int SetWallPolygon = 172;
@@ -193,6 +194,7 @@ public class ParasiteEve {
     public static final int SoundCommand = 234;
     public static final int SetBackgroundDimLevel = 225;
     public static final int SetFloorPolygon = 227;
+    public static final int ShowReceivedItem = 232;
     public static final int DispatchScriptCmd = 237;
     public static final int OpenNameEntryMenu = 239;
 
