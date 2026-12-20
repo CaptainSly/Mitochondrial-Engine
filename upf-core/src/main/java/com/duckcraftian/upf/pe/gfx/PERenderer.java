@@ -51,6 +51,8 @@ public class PERenderer implements IDisposable {
     private PSXTriangleBatch hudBatch;
     private PSXTriangleBatch hudSemiBatch;
     private PSXTriangleBatch hudLineBatch;
+    private PSXTriangleBatch hudAdditiveBatch;
+    private PSXTriangleBatch hudSubtractBatch;
     private PSXTriangleBatch lineBatch;
 
     private Framebuffer psxBuffer;
@@ -101,6 +103,8 @@ public class PERenderer implements IDisposable {
         hudBatch = new PSXTriangleBatch(8);
         hudSemiBatch = new PSXTriangleBatch(8);
         hudLineBatch = new PSXTriangleBatch(8);
+        hudAdditiveBatch = new PSXTriangleBatch(8);
+        hudSubtractBatch = new PSXTriangleBatch(8);
 
         psxBuffer = new Framebuffer(320, 224, GL_NEAREST, GL_NEAREST, GL_RGBA8, true);
         screen = new FramebufferQuad(psxBuffer);
@@ -194,6 +198,27 @@ public class PERenderer implements IDisposable {
                 hudSemiBatch.draw();
                 glDepthMask(true);
                 glDisable(GL_BLEND);
+
+                polygonShader.set("opacity", 1.0f);
+                glEnable(GL_BLEND);
+                glBlendEquation(GL_FUNC_REVERSE_SUBTRACT);
+                glBlendFunc(GL_ONE, GL_ONE);
+                glDepthMask(false);
+                hudSubtractBatch.draw();
+                glDepthMask(true);
+                glBlendEquation(GL_FUNC_ADD);
+                glDisable(GL_BLEND);
+
+                polygonShader.set("additive", 1);
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+                glDepthMask(false);
+                hudAdditiveBatch.draw();
+                glDepthMask(true);
+                polygonShader.set("additive", 0);
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                glDisable(GL_BLEND);
+
                 tileTexture.unbind();
 
             }
@@ -272,10 +297,12 @@ public class PERenderer implements IDisposable {
         textBatch.upload(verts);
     }
 
-    public void uploadHud(int[] opaque, int[] semi, int[] lines) {
+    public void uploadHud(int[] opaque, int[] semi, int[] lines, int[] additive, int[] subtract) {
         hudBatch.upload(opaque);
         hudSemiBatch.upload(semi);
         hudLineBatch.upload(lines);
+        hudAdditiveBatch.upload(additive);
+        hudSubtractBatch.upload(subtract);
     }
 
     public void upload(Room room) {
@@ -612,6 +639,8 @@ public class PERenderer implements IDisposable {
 
         hudBatch.onDispose();
         hudSemiBatch.onDispose();
+        hudAdditiveBatch.onDispose();
+        hudSubtractBatch.onDispose();
         lineBatch.onDispose();
         triangleBatch.onDispose();
         semiBatch.onDispose();

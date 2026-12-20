@@ -13,6 +13,10 @@ import com.duckcraftian.upf.pe.effects.EffectProgram;
 import com.duckcraftian.upf.pe.effects.EffectTaskRunner;
 import com.duckcraftian.upf.pe.effects.ProcessManager;
 import com.duckcraftian.upf.pe.gfx.*;
+import com.duckcraftian.upf.pe.gfx.video.PEMoviePlayer;
+import com.duckcraftian.upf.pe.menu.MenuFrame;
+import com.duckcraftian.upf.pe.menu.MenuInput;
+import com.duckcraftian.upf.pe.menu.MenuPanel;
 import com.duckcraftian.upf.pe.menu.MenuWidget;
 import com.duckcraftian.upf.pe.rooms.PSXViewport;
 import com.duckcraftian.upf.pe.rooms.Room;
@@ -20,10 +24,8 @@ import com.duckcraftian.upf.pe.rooms.RoomLoader;
 import com.duckcraftian.upf.pe.script.ScriptVM;
 import com.duckcraftian.upf.ps1.data_types.PSXImage;
 import com.duckcraftian.upf.ps1.disc.DiscFileSystem;
-import com.duckcraftian.upf.pe.gfx.video.PEMoviePlayer;
 import com.duckcraftian.upf.system.Utils;
 import com.duckcraftian.upf.utils.input.Input;
-import org.lwjgl.sdl.SDLGamepad;
 import org.lwjgl.sdl.SDLScancode;
 import org.tinylog.Logger;
 
@@ -145,8 +147,10 @@ public class Game implements EntryPoint {
 
             Logger.debug("Row 1 of Simple: " + MenuWidget.SIMPLE[4] + ", " + MenuWidget.SIMPLE[5] + ", " + MenuWidget.SIMPLE[6] + ", " + MenuWidget.SIMPLE[7]);
 
-            MenuWidget.initPool();
+            MenuPanel.setWindowColor(0x404040);
 
+            MenuInput.initQueue();
+            MenuWidget.initPool();
 
             PEText.metrics = fontMetrics;
             AYA_STATS.levelStats = levelStats;
@@ -286,6 +290,14 @@ public class Game implements EntryPoint {
         ScriptVM.runAll();
 
         ScriptVM.updateBattle();
+        if ((ScriptVM.gameStateFlags & 2) == 0 && (ScriptVM.loopFlags & 0x200) == 0) {
+            int result = MenuFrame.run();
+            if (result != 0) {
+                ScriptVM.gameStateFlags = ScriptVM.gameStateFlags & ~4;
+                ScriptVM.loopFlags = ScriptVM.loopFlags & ~0x9000;
+            }
+        }
+
         PSXImage pendingEffect = EffectAssets.takePageUpload();
         if (pendingEffect != null) renderer.upload(pendingEffect);
 
@@ -298,6 +310,9 @@ public class Game implements EntryPoint {
         PEHud.opaque.clear();
         PEHud.semi.clear();
         PEHud.lines.clear();
+        PEHud.additive.clear();
+        PEHud.subtract.clear();
+        MenuWidget.updateAndDraw();
 
         boolean changed = ScriptVM.stepBackgroundAnimations(ScriptVM.viewportIndex);
         boolean dirty = ScriptVM.takeBackgroundDirty();
@@ -364,7 +379,7 @@ public class Game implements EntryPoint {
         }
 
         if ((ScriptVM.gameStateFlags & 2) != 0 && (ScriptVM.battleEscapeFlag != 0)) PEHud.buildPlayerPanel();
-        renderer.uploadHud(Utils.intListToArray(PEHud.opaque), Utils.intListToArray(PEHud.semi), Utils.intListToArray(PEHud.lines));
+        renderer.uploadHud(Utils.intListToArray(PEHud.opaque), Utils.intListToArray(PEHud.semi), Utils.intListToArray(PEHud.lines), Utils.intListToArray(PEHud.additive), Utils.intListToArray(PEHud.subtract));
     }
 
     @Override

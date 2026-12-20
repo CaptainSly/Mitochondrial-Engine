@@ -33,10 +33,11 @@ The following is implemented and working:
     - Actors blocking each other 
 - Interaction
     - Touching/Nearly Touching an actor starts their contact script
-    - Reading the controller from scripts (held, just pressed, just released) (F = 'x')
+    - Reading the controller from scripts (held, just pressed, just released) (k = 'x', i = 'triangle', l = 'circle', j = 'square')
+    - Controller Support
 - Dialogue
     - "Message Boxes" with typed out spaces and per-section timing
-    - Several Messages open at once, and choice prompts with a cursor (W/S to move, F to pick)
+    - Several Messages open at once, and choice prompts with a cursor (W/S to move, k to pick)
     - Hand Pointer shows up for choices
     - Controller Button Icons (Hasn't been seen in testing yet, but is implemented in)
 - Scripting
@@ -46,9 +47,10 @@ The following is implemented and working:
     - You can shoot. ~~You can't reload though~~ You CAN Reload!
     - Range Dome and Selection HUD shows
     - ATB Gauge fills and plays sound when ready
-    - Eve takes damage
+    - Enemies takes damage
     - Player panel draws
-    - PE Gauge fills and plays sound when ready. 
+    - PE Gauge fills and plays sound when ready.
+    - Some enemies flinch
 - Sound
     - AKAO Music Sequencer, Room Music. Loops, temp and volume slides. 
     - Software SPU Voices. ADPCM, ADSR envelopes, pitch, 4-point Gaussian interpolation, and pitch modulation
@@ -66,7 +68,7 @@ The following is implemented and working:
 The readme_images folder contains progress images.
 
 ![opera_scene_fix](readme_images/opera_hall_scene_fixed.png)
-![battle_hud_progress](readme_images/Battle_Hud_Progress.png)
+![battle_hud_progress](readme_images/battle_hud_bullet_pips.png)
 
 # System Requirements
 

@@ -31,6 +31,8 @@ public class PEHud {
     public static List<Integer> opaque = new ArrayList<>();
     public static List<Integer> semi = new ArrayList<>();
     public static List<Integer> lines = new ArrayList<>();
+    public static List<Integer> additive = new ArrayList<>();
+    public static List<Integer> subtract = new ArrayList<>();
 
     public static int[] windowBounds = new int[8];
     public static int hudMode, hudX, hudY;

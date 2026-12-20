@@ -3,6 +3,6 @@ package com.duckcraftian.upf.pe.menu;
 @FunctionalInterface
 public interface MenuDraw {
 
-    void draw();
+    void draw(MenuWidgetNode node);
 
 }

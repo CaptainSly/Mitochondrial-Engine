@@ -165,4 +165,76 @@ public class MenuWidget {
         }
     }
 
+    public static void pushPrimToList(MenuWidgetNode node) {
+        MenuText.push();
+        MenuText.cursorX += node.x;
+        MenuText.cursorY += node.y;
+
+        if (node.draw != null) {
+            MenuText.push();
+            node.draw.draw(node);
+            MenuText.pop();
+        }
+
+        for (int k = 0; k < 4; k++) {
+            MenuWidgetNode child = node.children[k];
+            if (child != null) pushPrimToList(child);
+        }
+
+        MenuText.pop();
+    }
+
+    public static void updateAndDraw() {
+        int anyFlag = 0;
+        int orderFlag = 0;
+        MenuWidgetNode node = activeHead;
+
+        while (node != null) {
+            if (node.mode == 1) {
+                node.drawState = 0;
+                anyFlag |= node.cursorX;
+            }
+
+            node = node.next;
+        }
+
+        node = currentNode;
+
+        while (node != null) {
+            if (node.mode == 1) {
+                node.drawState = orderFlag;
+                orderFlag = 1;
+            }
+
+            node = node.parent;
+        }
+
+        node = activeHead;
+
+        while (node != null) {
+            if (node.mode == 1 && node.cursorY == 0) {
+                int enabled;
+                if (node.disabled != 0) enabled = 0;
+                else enabled = node.drawState & 1;
+
+                node.drawState = enabled;
+                int extra = 0;
+                if (anyFlag != 0 && node.cursorX == 0) extra = 1;
+                node.drawState = enabled | extra;
+                MenuText.dimmed = enabled | extra;
+                MenuText.cursorX = 0;
+                MenuText.cursorY = 0;
+                MenuText.boxWidth = node.gridWidth;
+                pushPrimToList(node);
+                MenuText.cursorX = node.x;
+                MenuText.cursorY = node.y;
+                MenuText.dimmed = node.drawState;
+
+                MenuPanel.drawFrame(node.gridWidth, node.visibleRows);
+            }
+
+            node = node.next;
+        }
+    }
+
 }
