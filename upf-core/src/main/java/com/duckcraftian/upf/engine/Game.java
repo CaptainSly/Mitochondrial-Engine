@@ -14,10 +14,8 @@ import com.duckcraftian.upf.pe.effects.EffectTaskRunner;
 import com.duckcraftian.upf.pe.effects.ProcessManager;
 import com.duckcraftian.upf.pe.gfx.*;
 import com.duckcraftian.upf.pe.gfx.video.PEMoviePlayer;
-import com.duckcraftian.upf.pe.menu.MenuFrame;
-import com.duckcraftian.upf.pe.menu.MenuInput;
-import com.duckcraftian.upf.pe.menu.MenuPanel;
-import com.duckcraftian.upf.pe.menu.MenuWidget;
+import com.duckcraftian.upf.pe.item.PEInventory;
+import com.duckcraftian.upf.pe.menu.*;
 import com.duckcraftian.upf.pe.rooms.PSXViewport;
 import com.duckcraftian.upf.pe.rooms.Room;
 import com.duckcraftian.upf.pe.rooms.RoomLoader;
@@ -158,6 +156,10 @@ public class Game implements EntryPoint {
             AYA_STATS.weaponEffectCodes = weaponEffectCodes;
             AYA_STATS.actionAnimRows = actionAnimRows;
             AYA_STATS.actionOffenseScale = actionOffenseScale;
+
+            MenuText.resetDrawState();
+            PEInventory.initItemGrid();
+            PEInventory.newGameInventory();
 
             PEModel.normals = new int[240 * 3];
             for (int i = 0; i < 240; i++) {

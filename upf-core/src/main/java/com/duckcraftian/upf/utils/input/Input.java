@@ -56,17 +56,21 @@ public class Input {
 
     public static void removeController(int id) {
         for (int i = 0; i < controllers.length; i++) {
-            if (controllers[i].getId() == id) {
-                controllers[i] = null;
-                pluggedControllers[i] = false;
-                break;
+            if (controllers[i] != null) {
+                if (controllers[i].getId() == id) {
+                    controllers[i] = null;
+                    pluggedControllers[i] = false;
+                    break;
+                }
             }
         }
     }
 
     public static Controller getController(int id) {
         for (Controller controller : controllers)
-            if (controller.getId() == id) return controller;
+            if (controller != null) {
+                if (controller.getId() == id) return controller;
+            }
 
         return null;
     }

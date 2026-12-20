@@ -1,6 +1,5 @@
 package com.duckcraftian.upf.pe.menu;
 
-import com.duckcraftian.upf.pe.AyaStats;
 import com.duckcraftian.upf.pe.gfx.PEHud;
 import com.duckcraftian.upf.pe.gfx.PEText;
 

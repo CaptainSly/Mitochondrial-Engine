@@ -3,6 +3,7 @@ package com.duckcraftian.upf.pe.script;
 import com.duckcraftian.upf.pe.disc.RoomParser;
 import com.duckcraftian.upf.pe.effects.ProcessManager;
 import com.duckcraftian.upf.pe.gfx.*;
+import com.duckcraftian.upf.pe.item.PEInventory;
 import com.duckcraftian.upf.pe.rooms.Collision;
 import com.duckcraftian.upf.ps1.PSX;
 import com.duckcraftian.upf.ps1.PSXMath;
@@ -648,6 +649,11 @@ public class ScriptVM {
 
         handlers[SetBackgroundDimLevel] = _ -> {
             menuDimLevel = get(0);
+            return true;
+        };
+
+        handlers[GiveItem] = _ -> {
+            set(1, PEInventory.addItem(get(0)));
             return true;
         };
 

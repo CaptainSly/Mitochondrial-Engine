@@ -139,43 +139,39 @@ public class Engine {
                         int gamepadId = SDLGamepad.SDL_GetGamepadID(gamepad);
                         Input.CONTROLLER_MAP.remove(deviceEvent.which());
                         Input.removeController(gamepadId);
+                        SDLGamepad.SDL_CloseGamepad(gamepad);
                     }
 
                 }
 
                 if (type == SDL_EVENT_GAMEPAD_SENSOR_UPDATE) {
-                    SDL_GamepadDeviceEvent deviceEvent = event.gdevice();
                     SDL_GamepadSensorEvent sensorEvent = event.gsensor();
                 }
 
                 if (type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || type == SDL_EVENT_GAMEPAD_BUTTON_UP) {
-                    SDL_GamepadDeviceEvent deviceEvent = event.gdevice();
                     SDL_GamepadButtonEvent buttonEvent = event.gbutton();
                     boolean isDown = type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
                     byte button = buttonEvent.button();
 
-                    long gamepad = Input.CONTROLLER_MAP.get(deviceEvent.which());
+                    long gamepad = Input.CONTROLLER_MAP.get(buttonEvent.which());
                     int gamepadId = SDLGamepad.SDL_GetGamepadID(gamepad);
                     Input.onControllerButtonDown(gamepadId, button, isDown);
                 }
 
                 if (type == SDL_EVENT_GAMEPAD_TOUCHPAD_DOWN || type == SDL_EVENT_GAMEPAD_TOUCHPAD_UP) {
-                    SDL_GamepadDeviceEvent deviceEvent = event.gdevice();
                     SDL_GamepadTouchpadEvent touchEvent = event.gtouchpad();
                     boolean isDown = type == SDL_EVENT_GAMEPAD_TOUCHPAD_DOWN;
                 }
 
                 if (type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
-                    SDL_GamepadDeviceEvent deviceEvent = event.gdevice();
                     SDL_GamepadAxisEvent axisEvent = event.gaxis();
 
-                    long gamepad = Input.CONTROLLER_MAP.get(deviceEvent.which());
+                    long gamepad = Input.CONTROLLER_MAP.get(axisEvent.which());
                     int gamepadId = SDLGamepad.SDL_GetGamepadID(gamepad);
                     Input.onControllerAxis(gamepadId, axisEvent.axis(), axisEvent.value());
                 }
 
                 if (type == SDL_EVENT_GAMEPAD_TOUCHPAD_MOTION) {
-                    SDL_GamepadDeviceEvent deviceEvent = event.gdevice();
                     SDL_GamepadTouchpadEvent touchEvent = event.gtouchpad();
                 }
 
