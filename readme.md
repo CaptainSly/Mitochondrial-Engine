@@ -63,7 +63,8 @@ The following is implemented and working:
     - Opening Movie (can be skipped)
     - In Game Movies (Can't be skipped)
     - Movies are drawn letterboxed with smooth scaling
-
+- UI
+    - Item Pickup Screens
 
 The readme_images folder contains progress images.
 

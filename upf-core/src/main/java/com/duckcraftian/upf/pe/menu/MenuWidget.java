@@ -3,11 +3,18 @@ package com.duckcraftian.upf.pe.menu;
 import com.duckcraftian.upf.pe.gfx.PEHud;
 import org.tinylog.Logger;
 
+import java.util.function.IntConsumer;
+
 public class MenuWidget {
 
     public static final MenuWidgetNode[] pool = new MenuWidgetNode[24];
     public static MenuWidgetNode freeHead, activeHead, currentNode, savedNode;
+    public static MenuWidgetNode activeWidget;
 
+    public static byte[] columnLayout = new byte[0x48 * 4];
+    public static int columnLayoutMode = 0;
+
+    public static int[] GRID = new int[0x41 * 8];
     public static int[] SIMPLE;
 
     public static void initPool() {
@@ -18,6 +25,70 @@ public class MenuWidget {
         freeHead = pool[0];
         currentNode = null;
         activeHead = null;
+    }
+
+    public static void initStateBuffer() {
+        for (int i = 0; i < 0x48 * 4; i++) columnLayout[i] = 0;
+        for (int e : new int[]{6, 16, 20, 22, 24, 25, 49, 53}) {
+            columnLayout[e * 4] = -1;
+        }
+    }
+
+    public static void applyColumnLayout(MenuWidgetNode n) {
+        if (n == null) return;
+        if (n.auxIndex < 0) return;
+        int e = n.auxIndex * 4;
+        n.cursorX = columnLayout[e];
+        if (columnLayoutMode != 0 || (n.layoutFlags & 0x20) != 0) {
+            n.cursorY = columnLayout[e + 1];
+            if (n.yLimit <= n.cursorY) n.cursorY = n.yLimit - 1;
+            if (n.hasScroll != 0 && n.cursorX == 1 && n.cursorY == n.yLimit - 1) n.cursorX = 0;
+            n.scrollY = columnLayout[e + 2];
+        }
+    }
+
+    public static void clearColumnLayout(MenuWidgetNode node) {
+        node.auxIndex = -1;
+        node.cursorX = -1;
+    }
+
+    public static void offsetPosition(MenuWidgetNode node, int dx, int dy) {
+        if (node == null) return;
+        node.x += dx;
+        node.y += dy;
+        MenuText.cursorX += dx;
+        MenuText.cursorY += dy;
+    }
+
+    public static MenuWidgetNode createNode(int mode, MenuWidgetNode parent, MenuWidgetNode attachTo) {
+        int row = mode * 8;
+        MenuWidgetNode n = allocNode(parent, attachTo);
+        n.mode = 2;
+        n.auxIndex = mode;
+        n.selectedBase = mode;
+        n.x = GRID[row];
+        n.y = GRID[row + 1];
+        n.update = null;
+        n.xLimit = GRID[row + 2];
+        n.gridWidth = GRID[row + 2];
+        n.visibleRowsMirror = GRID[row + 3];
+        n.visibleRows = GRID[row + 3];
+        n.yLimit = GRID[row + 4];
+        n.drawState = GRID[row + 5];
+        n.disabled = GRID[row + 6];
+        n.cursorY = 0;
+        n.cursorX = 0;
+        n.targetY = -1;
+        n.appearance = -1;
+        n.scrollY = 0;
+        n.scrollAdjust = 0;
+        n.layoutFlags = GRID[row + 7];
+        n.hasScroll = 0;
+        n.popupNode = null;
+        if (n.visibleRows < n.yLimit) {
+        }
+        applyColumnLayout(n);
+        return n;
     }
 
     public static MenuWidgetNode allocNode(MenuWidgetNode parent, MenuWidgetNode attachTo) {
@@ -93,6 +164,16 @@ public class MenuWidget {
         return n;
     }
 
+    public static MenuWidgetNode findOwner(MenuWidgetNode node) {
+        MenuWidgetNode scan = activeHead;
+        while (scan != null) {
+            for (int i = 0; i < 4; i++) if (scan.children[i] == node) return scan;
+            scan = scan.next;
+        }
+
+        return null;
+    }
+
     public static MenuWidgetNode findByModeAndSelectedBase(int mode, int selectedBase) {
         MenuWidgetNode n = activeHead;
         while (n != null) {
@@ -109,6 +190,59 @@ public class MenuWidget {
 
     public static boolean hasActiveNodes() {
         return activeHead != null;
+    }
+
+    public static void drawListRow(MenuWidgetNode node, IntConsumer rowDraw, int row, int drawCursor) {
+        MenuText.push();
+        MenuText.cursorX += 2;
+        MenuText.cursorY += 2;
+        for (int x = 0; x < node.gridWidth; x++) {
+            int dimmed = 0;
+            if (drawCursor != 0 && (x != node.cursorX || row + node.scrollY != node.cursorY)) dimmed = 1;
+            MenuText.dimmed = dimmed;
+            if (rowDraw != null) rowDraw.accept(node.gridWidth * (node.scrollY + row) + x);
+            MenuText.cursorX += node.drawState;
+        }
+
+        MenuText.pop();
+        MenuText.cursorY += node.disabled;
+    }
+
+    public static void drawList(MenuWidgetNode node, IntConsumer rowDraw) {
+        MenuWidgetNode owner = findOwner(node);
+        int drawCursor = owner.drawState;
+        MenuText.listCellWidth = node.drawState;
+        MenuText.listRowHeight = node.disabled;
+        MenuText.push();
+        MenuText.cursorY += node.scrollAdjust;
+        if (node.scrollAdjust > 0) {
+            MenuText.cursorY -= node.disabled;
+            drawListRow(node, rowDraw, -1, drawCursor);
+        }
+
+        int row = 0;
+        while (row < node.visibleRows) {
+            drawListRow(node, rowDraw, row, drawCursor);
+            row += 1;
+        }
+
+        if (node.scrollAdjust < 0) drawListRow(node, rowDraw, row, drawCursor);
+        MenuText.pop();
+        if (node.popupNode != null) Logger.error("Popup Nodes not ported");
+        int offset = node.scrollAdjust;
+        if (offset != 0) {
+            if (offset > 0) {
+                node.scrollAdjust = offset - node.disabled / 2;
+                if (node.scrollAdjust < 0) node.scrollAdjust = 0;
+            } else {
+                node.scrollAdjust = offset + node.disabled / 2;
+                if (node.scrollAdjust > 0) node.scrollAdjust = 0;
+            }
+            if (node.scrollAdjust != 0) return;
+        }
+        if (node.cursorX >= 0 && node.cursorY >= node.scrollY && node.cursorY < node.scrollY + node.visibleRows) {
+            Logger.error("List Cursor Highlight not ported");
+        }
     }
 
     public static void setCurrentNode(MenuWidgetNode n) {

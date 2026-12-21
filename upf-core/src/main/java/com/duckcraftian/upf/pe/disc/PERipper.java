@@ -335,6 +335,9 @@ public class PERipper {
         at = (int) ((0x80092478 - loadAddress) + 0x800);
         entries.put("menu/simpleDescriptors", Arrays.copyOfRange(exe, at, at + 0x410));
 
+        at = (int) ((0x80092888 - loadAddress) + 0x800);
+        entries.put("menu/gridDescriptors", Arrays.copyOfRange(exe, at, at + 0x820));
+
         // BITCH DON'T TELL ME WHAT TO DO!
         int akaoDirAt = (int) (AKAO_LENGTHS_RAM - loadAddress) + 0x800;
         entries.put("sound/akao/lengths", Arrays.copyOfRange(exe, akaoDirAt, akaoDirAt + 128));

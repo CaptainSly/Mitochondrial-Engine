@@ -145,6 +145,25 @@ public class Game implements EntryPoint {
 
             Logger.debug("Row 1 of Simple: " + MenuWidget.SIMPLE[4] + ", " + MenuWidget.SIMPLE[5] + ", " + MenuWidget.SIMPLE[6] + ", " + MenuWidget.SIMPLE[7]);
 
+            byte[] gridData = getStreamedData(imageFile, "menu/gridDescriptors");
+            for (int i = 0; i < 0x41 * 8; i++) {
+                MenuWidget.GRID[i] = s32LE(gridData, 4 * i);
+            }
+
+            StringBuilder sb = new StringBuilder();
+            sb.append("GRID[40..47]: ");
+            for (int i = 0; i < 8; i++)
+                sb.append(" [" + (40 + i) + "]: " + MenuWidget.GRID[40 + i]);
+
+            Logger.debug(sb.toString());
+            sb.delete(0, sb.length());
+
+            sb.append("GRID[48..55]: ");
+            for (int i = 0; i < 8; i++)
+                sb.append(" [" + (i + 48) + "]: " + MenuWidget.GRID[48 + i]);
+
+            Logger.debug(sb.toString());
+
             MenuPanel.setWindowColor(0x404040);
 
             MenuInput.initQueue();
@@ -159,6 +178,7 @@ public class Game implements EntryPoint {
 
             MenuText.resetDrawState();
             PEInventory.initItemGrid();
+            MenuWidget.initStateBuffer();
             PEInventory.newGameInventory();
 
             PEModel.normals = new int[240 * 3];
@@ -173,7 +193,7 @@ public class Game implements EntryPoint {
         }
         ScriptVM.movieStarter = m -> playMovie(movieName(m), false, false);
 
-        loadMap("m012");
+        loadMap("m366");
     }
 
     public void loadMap(String mapName) {

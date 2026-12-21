@@ -13,6 +13,12 @@ public class MenuText {
     public static final int SPRITE_PAGE = 7;
     public static final int TEXT_SLOT = 2;
 
+    public static final int DIGIT_CLUT = 0x395D;
+    public static final int DIGIT_BASE_U = 0x84;
+    public static final int DIGIT_BASE_V = 0xA4;
+    public static final int BLANK_U = 88;
+    public static final int BLANK_V = 164;
+
     public static int color = 0x808080;
     public static int shaded = 0x404040;
     public static int renderMode = 0;
@@ -23,6 +29,7 @@ public class MenuText {
     public static int stackSize;
     public static int dimmed;
     public static int boxWidth;
+    public static int listCellWidth, listRowHeight;
 
     public static void push() {
         if (stackSize < 8) {
@@ -43,6 +50,82 @@ public class MenuText {
     public static void setColor(int value) {
         color = value;
         shaded = (value >> 1) & 0x7F7F7F;
+    }
+
+    public static void emitDigitSprite(int digit) {
+        int rgb;
+        if (dimmed != 0) rgb = shaded;
+        else rgb = color;
+
+        int u, v;
+        if (digit >= 0) {
+            u = DIGIT_BASE_U + (digit % 10) * 5;
+            v = DIGIT_BASE_V;
+        } else {
+            u = BLANK_U;
+            v = BLANK_V;
+        }
+
+        PEHud.addSprite(PEHud.opaque, cursorX, cursorY, u, v, 5, 7, SPRITE_PAGE, DIGIT_CLUT, rgb, TEXT_SLOT);
+    }
+
+    public static void printGlyphNumber(int value, int width) {
+        int advance = width;
+        int divisor = 1;
+        for (int i = 1; i < width; i++) divisor *= 10;
+        if (value < 0) {
+            value = -value;
+            divisor /= 10;
+            width -= 1;
+
+            while (value < divisor) {
+                allocGlyph(15);
+                divisor /= 10;
+                width -= 1;
+            }
+
+            byte[] pack = AYA_STATS.dataPack;
+            printRawText(pack, lookupText(0, 0x70));
+            cursorX += 9;
+        }
+
+        for (int i = 0; i < width; i++) {
+            int q = value / divisor;
+
+            int glyph;
+            if (i < width - 1 && q == 0) glyph = 15;
+            else glyph = q % 10;
+
+            allocGlyph(glyph);
+            divisor /= 10;
+        }
+
+        cursorX += advance;
+    }
+
+    public static void printNumberWidth(int value, int width, boolean isSigned) {
+        int place = 1;
+        if (value < 0) {
+            value = -value;
+            allocSprite(0x52);
+            width -= 1;
+            cursorX += 5;
+        } else if (isSigned && value > 0) {
+            allocSprite(0x89);
+            width -= 1;
+            cursorX += 5;
+        }
+
+        for (int i = 1; i < width; i++) place *= 10;
+        for (int i = 0; i < width; i++) {
+            int q = value / place;
+            int digit;
+            if (i < width - 1 && q == 0) digit = -1;
+            else digit = q;
+            emitDigitSprite(digit);
+            cursorX += 5;
+            place /= 10;
+        }
     }
 
     public static void resetDrawState() {
@@ -151,7 +234,7 @@ public class MenuText {
         int measured = measureTextWidth(pack, at) + 4;
         cursorX += ((width - measured) >> 1);
         push();
-        while(u8(pack, at) != 0xFF) {
+        while (u8(pack, at) != 0xFF) {
             allocGlyph(u8(pack, at));
             at += 1;
         }
