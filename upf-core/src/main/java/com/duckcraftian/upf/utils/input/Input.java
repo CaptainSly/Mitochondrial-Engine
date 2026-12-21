@@ -1,5 +1,8 @@
 package com.duckcraftian.upf.utils.input;
 
+import org.lwjgl.sdl.SDLGamepad;
+import org.tinylog.Logger;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -50,16 +53,20 @@ public class Input {
             if (controllers[i] != null) continue;
             controllers[i] = new Controller(gamepad, id, type);
             pluggedControllers[i] = true;
+            Logger.debug("Connected Controller: " + i + ", ID: " + id + ", type: " + type + " | " + SDLGamepad.SDL_GetGamepadStringForType(type));
             break;
         }
     }
 
     public static void removeController(int id) {
+        // Remove the appropriate controller from the list
         for (int i = 0; i < controllers.length; i++) {
             if (controllers[i] != null) {
                 if (controllers[i].getId() == id) {
+                    Controller controller = controllers[i];
                     controllers[i] = null;
                     pluggedControllers[i] = false;
+                    Logger.debug("Removing Controller: " + i + ", ID: " + controller.getId() + ", type: " + controller.getType() + " | " + SDLGamepad.SDL_GetGamepadStringForType(controller.getType()));
                     break;
                 }
             }

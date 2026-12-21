@@ -1,5 +1,8 @@
 package com.duckcraftian.upf.pe.menu;
 
+import com.duckcraftian.upf.pe.gfx.PEHud;
+import org.tinylog.Logger;
+
 public class MenuWidget {
 
     public static final MenuWidgetNode[] pool = new MenuWidgetNode[24];
@@ -21,6 +24,7 @@ public class MenuWidget {
         MenuWidgetNode n = freeHead;
         freeHead = n.next;
         n.next = activeHead;
+        activeHead = n;
         n.parent = parent;
         n.update = null;
         n.draw = null;
@@ -231,10 +235,17 @@ public class MenuWidget {
                 MenuText.dimmed = node.drawState;
 
                 MenuPanel.drawFrame(node.gridWidth, node.visibleRows);
+
+                Logger.debug("NodeX: " + node.x + ", NodeY: " + node.y + ", NodeGridWidth: " + node.gridWidth + ", NodeVisibleRows: " + node.visibleRows);
             }
 
             node = node.next;
         }
+
+        if (activeHead != null) {
+            Logger.debug("Opaque Size: " + PEHud.opaque.size() + ", Additive Size: " + PEHud.additive.size() + ", Subtract Size: " + PEHud.subtract.size() + ", CurrentNode Exists: " + (currentNode != null));
+        }
+
     }
 
 }

@@ -29,6 +29,7 @@ import java.util.Map;
 
 import static com.duckcraftian.upf.pe.ParasiteEve.AYA_STATS;
 import static com.duckcraftian.upf.pe.ParasiteEve.SCENE_OBJECT_MODELKEY;
+import static com.duckcraftian.upf.pe.gfx.SceneDim.appliedLevel;
 import static com.duckcraftian.upf.ps1.PSX.GTE;
 import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL13.GL_TEXTURE0;
@@ -79,6 +80,7 @@ public class PERenderer implements IDisposable {
         tileShader = new ShaderProgram("shaders/ps1/ps1_tiles");
         tileShader.createUniform("vram");
         tileShader.createUniform("scroll");
+        tileShader.createUniform("dim");
 
         blitShader = new ShaderProgram("shaders/ps1/ps1_blit");
         blitShader.createUniform("screen");
@@ -136,6 +138,7 @@ public class PERenderer implements IDisposable {
                 tileShader.set("scroll", new Vector2i(160 - camX, 112 - camY));
                 glActiveTexture(GL_TEXTURE0);
                 tileTexture.bind();
+                tileShader.set("dim", appliedLevel / 128.0f);
                 tileBatch.draw(); // ALL THESE SQUARES MAKE A CIRCLE
                 tileTexture.unbind();
             }

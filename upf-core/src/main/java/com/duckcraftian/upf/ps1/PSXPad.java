@@ -37,7 +37,7 @@ public class PSXPad {
 
     private static int padBit(int gamepadInput, int bit, boolean trigger) {
         if (trigger) {
-            if (Input.getControllerAxis(0, gamepadInput) == 0.5f) return bit;
+            if (Input.getControllerAxis(0, gamepadInput) >= 0.5f) return bit;
         } else {
             if (Input.isControllerButtonDown(0, gamepadInput)) return bit;
         }

@@ -173,7 +173,7 @@ public class Game implements EntryPoint {
         }
         ScriptVM.movieStarter = m -> playMovie(movieName(m), false, false);
 
-        loadMap("m004");
+        loadMap("m012");
     }
 
     public void loadMap(String mapName) {
@@ -193,6 +193,7 @@ public class Game implements EntryPoint {
                 renderer.upload(image);
 
 
+            SceneDim.resetForRoom();
             renderer.upload(room);
 
             Logger.debug("Loading map: " + mapName);
@@ -295,7 +296,8 @@ public class Game implements EntryPoint {
         if ((ScriptVM.gameStateFlags & 2) == 0 && (ScriptVM.loopFlags & 0x200) == 0) {
             int result = MenuFrame.run();
             if (result != 0) {
-                ScriptVM.gameStateFlags = ScriptVM.gameStateFlags & ~4;
+                ScriptVM.gameStateFlags &= ~4;
+                SceneDim.beginSceneLoad();
                 ScriptVM.loopFlags = ScriptVM.loopFlags & ~0x9000;
             }
         }
@@ -372,6 +374,8 @@ public class Game implements EntryPoint {
         }
 
         renderer.upload(room.models(), viewports.get(ScriptVM.viewportIndex));
+
+        SceneDim.applyScreenTint();
 
         if (ScriptVM.battleModeState == 1) {
             PSXViewport half = viewports.get(ScriptVM.viewportIndex);

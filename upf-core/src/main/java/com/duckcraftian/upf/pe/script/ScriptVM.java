@@ -4,6 +4,7 @@ import com.duckcraftian.upf.pe.disc.RoomParser;
 import com.duckcraftian.upf.pe.effects.ProcessManager;
 import com.duckcraftian.upf.pe.gfx.*;
 import com.duckcraftian.upf.pe.item.PEInventory;
+import com.duckcraftian.upf.pe.menu.MenuItemPanel;
 import com.duckcraftian.upf.pe.rooms.Collision;
 import com.duckcraftian.upf.ps1.PSX;
 import com.duckcraftian.upf.ps1.PSXMath;
@@ -67,8 +68,6 @@ public class ScriptVM {
     public static int battleStartPhase = 0;
     public static int battleStepEnd = 0;
     public static boolean loadBattleTextures = false;
-
-    public static int menuDimLevel;
 
     public static int fadeBlend = 2;
     public static boolean fadeEnds = false;
@@ -326,7 +325,6 @@ public class ScriptVM {
         fadeAutoIn = true;
         current = -1;
         moveLock = 0;
-        menuDimLevel = 0x60;
         viewportIndex = 0;
         cameraFrozen = false;
 
@@ -647,11 +645,6 @@ public class ScriptVM {
         nodes = new ArrayList<>();
         nodes.add(main);
 
-        handlers[SetBackgroundDimLevel] = _ -> {
-            menuDimLevel = get(0);
-            return true;
-        };
-
         handlers[GiveItem] = _ -> {
             set(1, PEInventory.addItem(get(0)));
             return true;
@@ -745,6 +738,11 @@ public class ScriptVM {
         handlers[SendEffectProcessCommand] = _ -> {
             // PUSSY PUSSY PUSSY MARIJUANA!
             ProcessManager.sendCmd(get(0), 0, get(1), get(2), get(3), get(4), this);
+            return true;
+        };
+
+        handlers[SetBackgroundDimLevel] = _ -> {
+            SceneDim.dimLevel = get(0);
             return true;
         };
 
@@ -868,6 +866,23 @@ public class ScriptVM {
 
         handlers[SetAnimationSpeed] = _ -> {
             animStep = get(0);
+            return true;
+        };
+
+        handlers[ShowReceivedItem] = _ -> {
+            if ((loopFlags & 0x1000) != 0) return true;
+            if ((node.flags & 0x20) == 0) {
+                node.flags |= 0x20;
+                node.active = 1;
+                node.cursor -= 12;
+                return false;
+            }
+
+            SceneDim.beginSceneLoad();
+            MenuItemPanel.createItemUsePanel(get(0));
+            loopFlags |= 0x9000;
+            gameStateFlags |= 4;
+            node.flags &= ~0x20;
             return true;
         };
 

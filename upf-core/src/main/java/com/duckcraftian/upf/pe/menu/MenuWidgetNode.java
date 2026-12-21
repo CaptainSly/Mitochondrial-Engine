@@ -14,4 +14,12 @@ public class MenuWidgetNode {
     int gridWidth, visibleRows, drawState, disabled, cursorX, cursorY;
     int appearance;
 
+    public void setDraw(MenuDraw draw) {
+        this.draw = draw;
+    }
+
+    public void setUpdate(MenuUpdate update) {
+        this.update = update;
+    }
+
 }

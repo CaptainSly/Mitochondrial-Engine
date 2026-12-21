@@ -1,6 +1,7 @@
 #version 460 core
 
 uniform usampler2D vram;
+uniform float dim;
 
 flat in ivec4 fragA;
 flat in ivec4 fragB;
@@ -27,5 +28,5 @@ void main() {
     float g = float((paletteWord >> 5) & 31u) / 31.0;
     float b = float((paletteWord >> 10) & 31u) / 31.0;
 
-    color = vec4(r, g, b, 1.0);
+    color = vec4(r * dim, g * dim, b * dim, 1.0);
 }

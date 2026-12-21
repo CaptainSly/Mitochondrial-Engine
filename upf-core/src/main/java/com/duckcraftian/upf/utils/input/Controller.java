@@ -23,7 +23,6 @@ public class Controller {
         this.gamepad = gamepad;
         this.id = id;
         this.type = type;
-        Logger.debug("Id: " + id + ", type: " + type);
     }
 
     public void update() {
